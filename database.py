@@ -7,6 +7,8 @@ import os
 # Import the library to log messages
 import logging
 
+from transform import build_rows
+
 def load_rates(data):
     """Load the exchange rates into the PostgreSQL table."""
     conn = None
@@ -19,13 +21,13 @@ def load_rates(data):
             user=os.getenv("PGUSER", "postgres"),
         )
         cur = conn.cursor()
-        for currency, rate in data["rates"].items():
+        for row in build_rows(data):
             cur.execute(
                 "INSERT INTO exchange_rates "
                 "(rate_date, base_currency, target_currency, rate) "
                 "VALUES (%s, %s, %s, %s) "
                 "ON CONFLICT (rate_date, base_currency, target_currency) DO NOTHING",
-                (data["date"], data["base"], currency, rate),
+                row,
             )
         conn.commit()
     except psycopg2.Error as error:
